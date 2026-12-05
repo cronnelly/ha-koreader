@@ -46,3 +46,15 @@ async def test_create_entry_generates_webhook_id(
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert CONF_WEBHOOK_ID in result["result"].data
     assert result["result"].data[CONF_WEBHOOK_ID]
+
+
+async def test_second_reader_gets_its_own_entry(hass: HomeAssistant) -> None:
+    """Um segundo KOReader cria outra entry em vez de abortar (single_instance)."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    MockConfigEntry(domain=DOMAIN, data={CONF_WEBHOOK_ID: "first"}).add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    assert result["type"] == FlowResultType.FORM
