@@ -57,8 +57,12 @@ PLATFORMS = [
     Platform.NOTIFY,
 ]
 
+# Optional: which KOReader devices get the command. Omitted = every reader.
+TARGET = {vol.Optional(ATTR_DEVICE_ID): vol.All(cv.ensure_list, [cv.string])}
+
 SHOW_MESSAGE_SCHEMA = vol.Schema(
     {
+        **TARGET,
         vol.Required(ATTR_MESSAGE): cv.string,
         vol.Optional(ATTR_TIMEOUT): vol.All(vol.Coerce(int), vol.Range(min=1, max=120)),
     }
@@ -66,12 +70,14 @@ SHOW_MESSAGE_SCHEMA = vol.Schema(
 
 GO_TO_PAGE_SCHEMA = vol.Schema(
     {
+        **TARGET,
         vol.Required(ATTR_PAGE): vol.All(vol.Coerce(int), vol.Range(min=1)),
     }
 )
 
 GO_TO_PERCENTAGE_SCHEMA = vol.Schema(
     {
+        **TARGET,
         vol.Required(ATTR_PERCENT): vol.All(
             vol.Coerce(float), vol.Range(min=0, max=100)
         ),
@@ -226,25 +232,40 @@ def _async_register_services(hass: HomeAssistant) -> None:
     if hass.services.has_service(DOMAIN, SERVICE_SHOW_MESSAGE):
         return
 
+    def _targets(call: ServiceCall) -> list[KOReaderConfigEntry]:
+        """Loaded entries the call is for: those of its device_id(s), else all."""
+        entries = [
+            entry
+            for entry in hass.config_entries.async_entries(DOMAIN)
+            if entry.state is ConfigEntryState.LOADED
+        ]
+        if ATTR_DEVICE_ID not in call.data:
+            return entries
+        registry = dr.async_get(hass)
+        wanted: set[str] = set()
+        for device_id in call.data[ATTR_DEVICE_ID]:
+            device = registry.async_get(device_id)
+            ids = {e.entry_id for e in entries} & (device.config_entries if device else set())
+            if not ids:
+                raise ServiceValidationError(f"{device_id} is not a loaded KOReader device")
+            wanted |= ids
+        return [entry for entry in entries if entry.entry_id in wanted]
+
     async def _show_message(call: ServiceCall) -> None:
-        for entry in hass.config_entries.async_entries(DOMAIN):
-            if entry.state is ConfigEntryState.LOADED:
-                entry.runtime_data.queue.add(
-                    kcmd.show_message(call.data[ATTR_MESSAGE], call.data.get(ATTR_TIMEOUT))
-                )
+        for entry in _targets(call):
+            entry.runtime_data.queue.add(
+                kcmd.show_message(call.data[ATTR_MESSAGE], call.data.get(ATTR_TIMEOUT))
+            )
 
     async def _go_to_page(call: ServiceCall) -> None:
         page = call.data[ATTR_PAGE]
-        for entry in hass.config_entries.async_entries(DOMAIN):
-            if entry.state is ConfigEntryState.LOADED:
-                entry.runtime_data.queue.add(kcmd.goto_page(page))
+        for entry in _targets(call):
+            entry.runtime_data.queue.add(kcmd.goto_page(page))
 
     async def _go_to_percentage(call: ServiceCall) -> None:
         percent = call.data[ATTR_PERCENT]
         queued = False
-        for entry in hass.config_entries.async_entries(DOMAIN):
-            if entry.state is not ConfigEntryState.LOADED:
-                continue
+        for entry in _targets(call):
             snapshot = entry.runtime_data.snapshot
             total_pages = None if snapshot is None else snapshot.total_pages
             if not total_pages:

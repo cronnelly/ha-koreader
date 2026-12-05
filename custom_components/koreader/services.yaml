@@ -2,6 +2,14 @@ show_message:
   name: Mostrar mensagem
   description: Enfileira uma mensagem para ser exibida na tela do Kindle no próximo check-in do KOReader.
   fields:
+    device_id:
+      name: Dispositivo
+      description: KOReader(s) que recebem o comando. Vazio = todos os KOReaders.
+      required: false
+      selector:
+        device:
+          integration: koreader
+          multiple: true
     message:
       name: Mensagem
       description: Texto a exibir no Kindle.
@@ -24,6 +32,14 @@ go_to_page:
   name: Ir para página
   description: Enfileira um comando para o KOReader saltar para uma página específica no próximo check-in.
   fields:
+    device_id:
+      name: Dispositivo
+      description: KOReader(s) que recebem o comando. Vazio = todos os KOReaders.
+      required: false
+      selector:
+        device:
+          integration: koreader
+          multiple: true
     page:
       name: Página
       description: Número da página de destino (a partir de 1).
@@ -37,6 +53,14 @@ go_to_percentage:
   name: Ir para percentagem
   description: Enfileira um salto para uma percentagem do livro (convertida em página a partir do total conhecido).
   fields:
+    device_id:
+      name: Dispositivo
+      description: KOReader(s) que recebem o comando. Vazio = todos os KOReaders.
+      required: false
+      selector:
+        device:
+          integration: koreader
+          multiple: true
     percent:
       name: Percentagem
       description: Posição alvo no livro, de 0 a 100.
