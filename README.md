@@ -4,6 +4,13 @@
 
 # KOReader — Home Assistant Integration
 
+> **This is a fork** of [hudsonbrendon/ha-koreader](https://github.com/hudsonbrendon/ha-koreader). It adds, on top of upstream `main`:
+> - **More than one KOReader device** (upstream [PR #4](https://github.com/hudsonbrendon/ha-koreader/pull/4)).
+> - **The last check-in survives a Home Assistant restart**: sensors keep their values and the device keeps its model instead of going unavailable until the next check-in.
+> - **`show_message`, `go_to_page` and `go_to_percentage` take an optional `device_id`**, so a command can go to one reader instead of all of them.
+>
+> Install it in HACS as a custom repository: `https://github.com/cronnelly/ha-koreader`, category *Integration*.
+
 [![Tests](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/tests.yml/badge.svg)](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/tests.yml)
 [![Hassfest](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/hassfest.yml/badge.svg)](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/hassfest.yml)
 [![HACS](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/validate.yml/badge.svg)](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/validate.yml)
