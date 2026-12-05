@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import partial
@@ -24,6 +25,7 @@ from homeassistant.helpers import (
     device_registry as dr,
 )
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from pykoreader import CommandQueue, Snapshot, parse_payload
 from pykoreader import commands as kcmd
@@ -47,6 +49,13 @@ from .const import (
     SERVICE_SHOW_MESSAGE,
     signal_update,
 )
+
+_LOGGER = logging.getLogger(__name__)
+
+# The last check-in is saved to .storage/koreader.<entry_id> so the sensors keep
+# their values across a Home Assistant restart (the device may be asleep for hours).
+STORAGE_VERSION = 1
+SAVE_DELAY = 10
 
 PLATFORMS = [
     Platform.SENSOR,
@@ -86,6 +95,19 @@ class KOReaderRuntimeData:
     snapshot: Snapshot | None = None
     queue: CommandQueue = field(default_factory=CommandQueue)
     last_update: datetime | None = None
+    payload: dict | None = None
+    store: Store | None = None
+
+    def stored_data(self) -> dict:
+        """What is saved to disk: the raw payload and when it arrived."""
+        return {
+            "payload": self.payload,
+            "last_update": self.last_update.isoformat() if self.last_update else None,
+        }
+
+
+def _store(hass: HomeAssistant, entry: ConfigEntry) -> Store:
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
 
 
 type KOReaderConfigEntry = ConfigEntry[KOReaderRuntimeData]
@@ -112,7 +134,10 @@ async def handle_webhook(
     pending = runtime.queue.drain()
     previous = runtime.snapshot
     runtime.snapshot = snapshot
+    runtime.payload = payload
     runtime.last_update = dt_util.utcnow()
+    if runtime.store is not None:
+        runtime.store.async_delay_save(runtime.stored_data, SAVE_DELAY)
     _async_update_device(hass, entry, snapshot)
     _fire_transition_events(hass, entry, previous, snapshot)
     async_dispatcher_send(hass, signal_update(entry.entry_id))
@@ -194,7 +219,19 @@ def _fire_transition_events(
 
 async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> bool:
     """Configura uma entry: webhook + plataformas + serviço."""
-    entry.runtime_data = KOReaderRuntimeData()
+    runtime = KOReaderRuntimeData(store=_store(hass, entry))
+    # Restored before the platforms load, so entities and the device's model start
+    # from the last check-in instead of unavailable.
+    stored = await runtime.store.async_load()
+    if stored and stored.get("payload") is not None:
+        try:
+            runtime.snapshot = parse_payload(stored["payload"])
+            runtime.payload = stored["payload"]
+            runtime.last_update = dt_util.parse_datetime(stored.get("last_update") or "")
+        except (TypeError, ValueError):
+            _LOGGER.warning("Ignoring the saved KOReader check-in: it no longer parses")
+            runtime.snapshot = runtime.payload = runtime.last_update = None
+    entry.runtime_data = runtime
 
     webhook.async_register(
         hass,
@@ -213,11 +250,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> 
 async def async_unload_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> bool:
     """Descarrega uma entry."""
     webhook.async_unregister(hass, entry.data[CONF_WEBHOOK_ID])
+    runtime = entry.runtime_data
+    if runtime.store is not None and runtime.payload is not None:
+        # A delayed save only flushes at HA shutdown; a reload must not lose it.
+        await runtime.store.async_save(runtime.stored_data())
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-# Limpa o webhook registrado quando a config entry é removida.
-async_remove_entry = config_entry_flow.webhook_async_remove_entry
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove the webhook (cloudhook) and the saved check-in."""
+    await config_entry_flow.webhook_async_remove_entry(hass, entry)
+    await _store(hass, entry).async_remove()
 
 
 @callback
