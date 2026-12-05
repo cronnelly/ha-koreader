@@ -167,4 +167,6 @@ class KOReaderFinishDate(KOReaderEntity, SensorEntity):
         snapshot = self._snapshot
         if snapshot is None or snapshot.time_to_finish_book_min is None:
             return None
-        return dt_util.utcnow() + timedelta(minutes=snapshot.time_to_finish_book_min)
+        # From the check-in time, so a value restored after a restart doesn't drift.
+        since = self._entry.runtime_data.last_update or dt_util.utcnow()
+        return since + timedelta(minutes=snapshot.time_to_finish_book_min)
