@@ -22,4 +22,11 @@ async def async_get_config_entry_diagnostics(
             runtime.last_update.isoformat() if runtime.last_update else None
         ),
         "pending_commands": runtime.queue.pending,
+        "realtime": None
+        if runtime.link is None
+        else {
+            "enabled": runtime.link.enabled,
+            "transport": runtime.link.transport,
+            **runtime.link.counts,
+        },
     }

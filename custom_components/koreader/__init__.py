@@ -11,10 +11,10 @@ from functools import partial
 from http import HTTPStatus
 
 import voluptuous as vol
-from aiohttp import web
+from aiohttp import hdrs, web
 from homeassistant.components import webhook
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import CONF_WEBHOOK_ID, Platform
+from homeassistant.const import CONF_WEBHOOK_ID, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import (
@@ -52,6 +52,7 @@ from .const import (
     signal_update,
 )
 from .queue import CommandQueue
+from .realtime import RealtimeLink
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -208,6 +209,7 @@ class KOReaderRuntimeData:
     last_update: datetime | None = None
     payload: dict | None = None
     store: Store | None = None
+    link: RealtimeLink | None = None
 
     def stored_data(self) -> dict:
         """What is saved to disk: the last check-in, when it arrived, the queue."""
@@ -232,6 +234,18 @@ async def handle_webhook(
     request: web.Request,
 ) -> web.Response:
     """Recebe o snapshot do KOReader, guarda, atualiza entidades e devolve comandos."""
+    link = entry.runtime_data.link
+    if request.method == hdrs.METH_GET or "wait" in request.query:
+        # The reader's held connection (see realtime.py), not a check-in. Only for a
+        # real HTTP request: a cloudhook or one sent over the websocket can't be held.
+        if link is None or not isinstance(request, web.Request):
+            return web.Response(status=HTTPStatus.METHOD_NOT_ALLOWED)
+        if request.method != hdrs.METH_GET:
+            return await link.long_poll(request)
+        if "text/event-stream" in request.headers.get(hdrs.ACCEPT, ""):
+            return await link.stream(request)
+        return web.Response(status=HTTPStatus.METHOD_NOT_ALLOWED)
+
     # content_length is missing on chunked posts, so the body is measured too.
     if (request.content_length or 0) > MAX_PAYLOAD_BYTES:
         return web.Response(status=HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
@@ -268,7 +282,12 @@ async def handle_webhook(
     if commands and runtime.store is not None:
         # Saved at once: after a crash, the reader must not get them a second time.
         runtime.store.async_delay_save(runtime.stored_data)
-    return web.json_response({"commands": commands})
+    reply: dict[str, object] = {"commands": commands}
+    if link is not None:
+        link.checked_in()
+        if link.offer is not None:
+            reply["realtime"] = link.offer
+    return web.json_response(reply)
 
 
 @callback
@@ -364,9 +383,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> 
     # commands keep the time they were queued at, so they still expire.
     runtime.queue.restore(stored.get("queue"))
     # A restart doesn't unload entries, so every queued command schedules a save.
-    runtime.queue.on_add = partial(
-        runtime.store.async_delay_save, runtime.stored_data, SAVE_DELAY
-    )
+    runtime.link = RealtimeLink(hass, entry.entry_id, lambda: len(runtime.queue) > 0)
+
+    def _command_queued() -> None:
+        runtime.store.async_delay_save(runtime.stored_data, SAVE_DELAY)
+        runtime.link.ring()
+
+    runtime.queue.on_add = _command_queued
     if stored.get("payload") is not None:
         try:
             # Checked like a new check-in: a file from before the check existed
@@ -385,6 +408,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> 
         entry.title,
         entry.data[CONF_WEBHOOK_ID],
         partial(handle_webhook, entry),
+        allowed_methods=(hdrs.METH_POST, hdrs.METH_PUT, hdrs.METH_GET),
+    )
+
+    @callback
+    def _stopping(_event: object) -> None:
+        # A restart doesn't unload entries, and a held connection would make it wait.
+        runtime.link.stop()
+
+    entry.async_on_unload(
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stopping)
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -397,6 +430,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) ->
     """Descarrega uma entry."""
     webhook.async_unregister(hass, entry.data[CONF_WEBHOOK_ID])
     runtime = entry.runtime_data
+    if runtime.link is not None:
+        runtime.link.stop()
     if runtime.store is not None:
         # A delayed save only flushes at HA shutdown; a reload must not lose it.
         await runtime.store.async_save(runtime.stored_data())
