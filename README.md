@@ -13,9 +13,9 @@
 >
 > Install it in HACS as a custom repository: `https://github.com/cronnelly/ha-koreader`, category *Integration*.
 
-[![Tests](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/tests.yml/badge.svg)](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/tests.yml)
-[![Hassfest](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/hassfest.yml/badge.svg)](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/hassfest.yml)
-[![HACS](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/validate.yml/badge.svg)](https://github.com/hudsonbrendon/ha-koreader/actions/workflows/validate.yml)
+[![Tests](https://github.com/cronnelly/ha-koreader/actions/workflows/tests.yml/badge.svg)](https://github.com/cronnelly/ha-koreader/actions/workflows/tests.yml)
+[![Hassfest](https://github.com/cronnelly/ha-koreader/actions/workflows/hassfest.yml/badge.svg)](https://github.com/cronnelly/ha-koreader/actions/workflows/hassfest.yml)
+[![HACS](https://github.com/cronnelly/ha-koreader/actions/workflows/validate.yml/badge.svg)](https://github.com/cronnelly/ha-koreader/actions/workflows/validate.yml)
 [![Release](https://img.shields.io/github/v/release/hudsonbrendon/ha-koreader?sort=semver)](https://github.com/hudsonbrendon/ha-koreader/releases)
 [![Downloads](https://img.shields.io/github/downloads/hudsonbrendon/ha-koreader/total)](https://github.com/hudsonbrendon/ha-koreader/releases)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
