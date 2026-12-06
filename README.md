@@ -5,11 +5,16 @@
 # KOReader — Home Assistant Integration
 
 > **This is a fork** of [hudsonbrendon/ha-koreader](https://github.com/hudsonbrendon/ha-koreader). It adds, on top of upstream `main`:
-> - **More than one KOReader device** (upstream [PR #4](https://github.com/hudsonbrendon/ha-koreader/pull/4)), **each with its own name**, asked for at setup.
+> - **More than one KOReader device** (upstream [PR #4](https://github.com/hudsonbrendon/ha-koreader/pull/4)), **each with its own name**, asked for at setup. The name becomes the device's name and the start of its entity IDs.
 > - **The last check-in survives a Home Assistant restart**: sensors keep their values and the device keeps its model instead of going unavailable until the next check-in.
 > - **`show_message`, `go_to_page` and `go_to_percentage` take an optional `device_id`**, so a command can go to one reader instead of all of them.
+> - **Check-ins are checked before use**: one with a wrong type is refused with a 422 naming the field, instead of crashing the handler or breaking a sensor. Posts over 64 KiB are refused.
+> - **No false events**: `book_finished` and `highlight_added` fire only when the check-in before was about the same book.
 > - **Queued commands survive a Home Assistant restart** (they used to be lost).
 > - **One-shot commands expire**: page and chapter turns, page jumps, bookmark, suspend and restart are dropped if the reader doesn't check in within 15 minutes. Settings and messages still wait for the next check-in, however late.
+> - **The frontlight slider ends at the reader's own top level** (24 or 25 on a Kindle, 100 on a Kobo) when the plugin sends it; that needs [our fork of the plugin](https://github.com/cronnelly/hatelemetry.koplugin).
+> - **Status turns off exactly 15 minutes after the last check-in**, not up to 15 minutes later.
+> - **No deprecated device registry calls** (the ones Home Assistant removes in 2027).
 >
 > Install it in HACS as a custom repository: `https://github.com/cronnelly/ha-koreader`, category *Integration*.
 
