@@ -21,18 +21,17 @@
 [![Tests](https://github.com/cronnelly/ha-koreader/actions/workflows/tests.yml/badge.svg)](https://github.com/cronnelly/ha-koreader/actions/workflows/tests.yml)
 [![Hassfest](https://github.com/cronnelly/ha-koreader/actions/workflows/hassfest.yml/badge.svg)](https://github.com/cronnelly/ha-koreader/actions/workflows/hassfest.yml)
 [![HACS](https://github.com/cronnelly/ha-koreader/actions/workflows/validate.yml/badge.svg)](https://github.com/cronnelly/ha-koreader/actions/workflows/validate.yml)
-[![Release](https://img.shields.io/github/v/release/hudsonbrendon/ha-koreader?sort=semver)](https://github.com/hudsonbrendon/ha-koreader/releases)
-[![Downloads](https://img.shields.io/github/downloads/hudsonbrendon/ha-koreader/total)](https://github.com/hudsonbrendon/ha-koreader/releases)
+[![Release](https://img.shields.io/github/v/release/cronnelly/ha-koreader?sort=semver)](https://github.com/cronnelly/ha-koreader/releases)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1.0%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
-[![License](https://img.shields.io/github/license/hudsonbrendon/ha-koreader)](LICENSE)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.10.0%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![License](https://img.shields.io/github/license/cronnelly/ha-koreader)](LICENSE)
 
 Native Home Assistant integration for **KOReader** running on a Kindle (or any KOReader
 device). It ingests reading and device **telemetry** and lets you **control the device**
 — frontlight, warmth, wifi, page turns, on-screen messages and more — straight from
 Home Assistant.
 
-Companion KOReader plugin: **[hatelemetry.koplugin](https://github.com/hudsonbrendon/hatelemetry.koplugin)**
+Companion KOReader plugin: **[hatelemetry.koplugin](https://github.com/cronnelly/hatelemetry.koplugin)**
 — sends the telemetry snapshot and applies the commands on the device.
 
 ## How it works
@@ -51,11 +50,11 @@ to Home Assistant. There are two modes:
 
 ## Installation (HACS)
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=hudsonbrendon&repository=ha-koreader&category=integration)
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cronnelly&repository=ha-koreader&category=integration)
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=koreader)
 
 1. HACS → Integrations → ⋮ → **Custom repositories**
-2. Add `https://github.com/hudsonbrendon/ha-koreader` as type **Integration**
+2. Add `https://github.com/cronnelly/ha-koreader` as type **Integration**
 3. Install **KOReader** and restart Home Assistant
 4. Settings → Devices & Services → **Add integration** → **KOReader**
 5. Give the reader a name (for example `KOReader Ana`) and confirm — Home Assistant shows
@@ -67,7 +66,7 @@ reader left at the default name, `KOReader`. Two readers can't share a name.
 
 ## Plugin setup
 
-Install **[hatelemetry.koplugin](https://github.com/hudsonbrendon/hatelemetry.koplugin)**
+Install **[hatelemetry.koplugin](https://github.com/cronnelly/hatelemetry.koplugin)**
 on the device (copy the folder into `koreader/plugins/`), then edit its `ha_config.lua`:
 
 - **Webhook mode:** set `webhook_id` to the copied id, set `host` / `port` / `https`, and
