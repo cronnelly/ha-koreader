@@ -97,7 +97,7 @@ Restart KOReader to load the plugin. Use **Tools → HA Telemetry → Test conne
 | `sensor.koreader_notes` | Notes only |
 | `sensor.koreader_last_check_in` | Timestamp of the last telemetry check-in (HA clock) |
 | `sensor.koreader_estimated_finish_date` | Projected finish date/time at the current pace |
-| `sensor.koreader_plugin_updates` | Installed plugins with an update waiting, checked about once a week by the reader (diagnostic). Attributes: `plugins` (each with `name`, and `installed` / `available` version where known), `checked` (plugins asked about), `failed` (lookups GitHub did not answer: the count may then be too low), `checked_at`. Unknown without the AppStore plugin on the reader or with upstream's plugin. |
+| `sensor.koreader_plugin_updates` | Installed plugins with an update waiting, checked about once a week by the reader. Attributes: `plugins` (each with `name`, and `installed` / `available` version where known), `checked` (plugins asked about), `failed` (lookups GitHub did not answer: the count may then be too low), `checked_at`. Unknown without the AppStore plugin on the reader or with upstream's plugin. |
 
 ## Binary sensors
 

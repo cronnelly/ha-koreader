@@ -53,7 +53,7 @@ async def test_count_and_names(hass: HomeAssistant, hass_client_no_auth):
     assert state.attributes["failed"] == 0
     assert state.attributes["checked_at"] == "2026-12-06T18:00:00Z"
     entry = er.async_get(hass).async_get(ENTITY_ID)
-    assert entry.entity_category == "diagnostic"
+    assert entry.entity_category is None
 
 
 async def test_unknown_until_the_reader_reports_it(
