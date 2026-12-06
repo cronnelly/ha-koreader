@@ -36,14 +36,9 @@ Companion KOReader plugin: **[hatelemetry.koplugin](https://github.com/cronnelly
 
 ## How it works
 
-On each check-in (page turn, wake-up, or a periodic loop) the plugin sends a snapshot
-to Home Assistant. There are two modes:
-
-- **Webhook (native, recommended)** — this integration receives the snapshot, exposes
-  every entity below, and sends control commands back to the device in the webhook
-  response. Full telemetry **and** control.
-- **REST (legacy)** — the plugin writes sensors directly to Home Assistant's
-  `/api/states` using a long-lived token. Telemetry only; no control from Home Assistant.
+On each check-in (sleep/wake, opening or closing a book, or a periodic loop) the plugin
+posts a snapshot to this integration's webhook. The integration exposes every entity
+below and sends control commands back to the device in the webhook response.
 
 > **e-ink note:** commands only reach the device on its next check-in with WiFi on —
 > they are not instant while the screen is off.
@@ -68,11 +63,8 @@ reader left at the default name, `KOReader`. Two readers can't share a name.
 
 Install **[hatelemetry.koplugin](https://github.com/cronnelly/hatelemetry.koplugin)**
 on the device (copy the folder into `koreader/plugins/`), then edit its `ha_config.lua`:
-
-- **Webhook mode:** set `webhook_id` to the copied id, set `host` / `port` / `https`, and
-  leave `token = ""`.
-- **REST mode:** leave `webhook_id` empty and set `token` to a Home Assistant long-lived
-  access token.
+set `webhook_id` to the copied id, and `host` / `port` / `https` to your Home Assistant's
+address.
 
 Restart KOReader to load the plugin. Use **Tools → HA Telemetry → Test connection** to verify.
 
