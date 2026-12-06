@@ -178,10 +178,11 @@ class KOReaderRuntimeData:
     store: Store | None = None
 
     def stored_data(self) -> dict:
-        """What is saved to disk: the raw payload and when it arrived."""
+        """What is saved to disk: the last check-in, when it arrived, the queue."""
         return {
             "payload": self.payload,
             "last_update": self.last_update.isoformat() if self.last_update else None,
+            "queue": self.queue.as_list(),
         }
 
 
@@ -231,7 +232,11 @@ async def handle_webhook(
     _fire_transition_events(hass, entry, previous, snapshot)
     async_dispatcher_send(hass, signal_update(entry.entry_id))
     # Drained last, so nothing above can lose the commands.
-    return web.json_response({"commands": runtime.queue.drain()})
+    commands = runtime.queue.drain()
+    if commands and runtime.store is not None:
+        # Saved at once: after a crash, the reader must not get them a second time.
+        runtime.store.async_delay_save(runtime.stored_data)
+    return web.json_response({"commands": commands})
 
 
 @callback
@@ -321,7 +326,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> 
     # Restored before the platforms load, so entities and the device's model start
     # from the last check-in instead of unavailable.
     stored = await runtime.store.async_load()
-    if stored and stored.get("payload") is not None:
+    if not isinstance(stored, dict):
+        stored = {}
+    # Commands queued before a restart are still owed to the reader. One-shot
+    # commands keep the time they were queued at, so they still expire.
+    runtime.queue.restore(stored.get("queue"))
+    # A restart doesn't unload entries, so every queued command schedules a save.
+    runtime.queue.on_add = partial(
+        runtime.store.async_delay_save, runtime.stored_data, SAVE_DELAY
+    )
+    if stored.get("payload") is not None:
         try:
             # Checked like a new check-in: a file from before the check existed
             # may hold values that would stop entities from loading.
@@ -351,7 +365,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) ->
     """Descarrega uma entry."""
     webhook.async_unregister(hass, entry.data[CONF_WEBHOOK_ID])
     runtime = entry.runtime_data
-    if runtime.store is not None and runtime.payload is not None:
+    if runtime.store is not None:
         # A delayed save only flushes at HA shutdown; a reload must not lose it.
         await runtime.store.async_save(runtime.stored_data())
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

@@ -8,6 +8,7 @@
 > - **More than one KOReader device** (upstream [PR #4](https://github.com/hudsonbrendon/ha-koreader/pull/4)).
 > - **The last check-in survives a Home Assistant restart**: sensors keep their values and the device keeps its model instead of going unavailable until the next check-in.
 > - **`show_message`, `go_to_page` and `go_to_percentage` take an optional `device_id`**, so a command can go to one reader instead of all of them.
+> - **Queued commands survive a Home Assistant restart** (they used to be lost).
 > - **One-shot commands expire**: page and chapter turns, page jumps, bookmark, suspend and restart are dropped if the reader doesn't check in within 15 minutes. Settings and messages still wait for the next check-in, however late.
 >
 > Install it in HACS as a custom repository: `https://github.com/cronnelly/ha-koreader`, category *Integration*.
