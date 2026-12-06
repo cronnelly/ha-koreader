@@ -108,8 +108,8 @@ Restart KOReader to load the plugin. Use **Tools → HA Telemetry → Test conne
 
 | Entity | Description |
 |---|---|
-| `number.koreader_frontlight` | Frontlight brightness (0–100%) |
-| `number.koreader_warmth` | Frontlight warmth / color temperature |
+| `number.koreader_frontlight` | Frontlight brightness, in the reader's own levels (0–24 on a Kindle, 0–100 on a Kobo). The slider ends at the reader's top level when the plugin sends it (`frontlight_max`, [our fork of the plugin](https://github.com/cronnelly/hatelemetry.koplugin)); otherwise it stays 0–100 and the reader caps what it gets |
+| `number.koreader_warmth` | Frontlight warmth / color temperature (0–100 on every reader) |
 | `switch.koreader_frontlight` | Frontlight on / off |
 | `switch.koreader_wifi` | Wi-Fi on / off |
 | `switch.koreader_dark_mode` | Night mode on / off (assumed state) |

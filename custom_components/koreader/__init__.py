@@ -126,6 +126,9 @@ PAYLOAD_SCHEMA = vol.Schema(
         **{vol.Optional(key): vol.Any(None, bool) for key in BOOL_FIELDS},
         **{vol.Optional(key): vol.Any(None, _number) for key in NUMBER_FIELDS},
         **{vol.Optional(key): vol.Any(None, _text) for key in TEXT_FIELDS},
+        # Not a pykoreader field: our fork of the plugin sends the top of the
+        # reader's frontlight scale, for the slider (number.py).
+        vol.Optional("frontlight_max"): vol.Any(None, _number),
     },
     extra=vol.ALLOW_EXTRA,
 )
