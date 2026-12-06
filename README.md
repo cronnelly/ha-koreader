@@ -102,7 +102,7 @@ Restart KOReader to load the plugin. Use **Tools → HA Telemetry → Test conne
 |---|---|
 | `binary_sensor.koreader_reading` | Reading / book open |
 | `binary_sensor.koreader_charging` | Device charging |
-| `binary_sensor.koreader_status` | Connectivity — `on` while a check-in arrived within the last 15 min |
+| `binary_sensor.koreader_status` | Connectivity — `on` for 15 minutes after each check-in, then `off` |
 
 ## Controls
 
