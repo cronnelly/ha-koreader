@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import math
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import partial
@@ -56,6 +58,76 @@ _LOGGER = logging.getLogger(__name__)
 # their values across a Home Assistant restart (the device may be asleep for hours).
 STORAGE_VERSION = 1
 SAVE_DELAY = 10
+
+# A real check-in is about 1 KiB; HA itself would accept 16 MiB.
+MAX_PAYLOAD_BYTES = 64 * 1024
+# HA's limit for a state, and far more than a title or model needs.
+MAX_TEXT_LENGTH = 255
+# Keeps minutes and page counts inside what datetime arithmetic can take.
+MAX_NUMBER = 10**9
+
+
+def _number(value: object) -> int | float:
+    """A finite JSON number; the plugin's Lua numbers may arrive as floats."""
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or abs(value) > MAX_NUMBER
+    ):
+        raise vol.Invalid("expected a number")
+    return value
+
+
+def _text(value: object) -> str:
+    if not isinstance(value, str):
+        raise vol.Invalid("expected text")
+    return value[:MAX_TEXT_LENGTH]
+
+
+BOOL_FIELDS = ("reading", "is_charging", "wifi_connected", "frontlight_on")
+NUMBER_FIELDS = (
+    "battery_level",
+    "frontlight",
+    "warmth",
+    "progress_percent",
+    "current_page",
+    "total_pages",
+    "pages_left",
+    "pages_left_chapter",
+    "time_to_finish_book_min",
+    "time_to_finish_chapter_min",
+    "reading_speed_pph",
+    "reading_time_today_min",
+    "pages_read_today",
+    "session_time_min",
+    "total_time_min",
+    "annotations_count",
+    "highlights_count",
+    "notes_count",
+)
+TEXT_FIELDS = (
+    "device_model",
+    "book_title",
+    "book_author",
+    "book_series",
+    "book_format",
+    "book_language",
+    "chapter",
+    "koreader_version",
+    "last_seen",
+)
+
+# The webhook is the trust boundary: whatever passes this becomes entity state and
+# is saved to disk. Keys it doesn't know are kept (Snapshot.extra), null means absent.
+PAYLOAD_SCHEMA = vol.Schema(
+    {
+        **{vol.Optional(key): vol.Any(None, bool) for key in BOOL_FIELDS},
+        **{vol.Optional(key): vol.Any(None, _number) for key in NUMBER_FIELDS},
+        **{vol.Optional(key): vol.Any(None, _text) for key in TEXT_FIELDS},
+    },
+    extra=vol.ALLOW_EXTRA,
+)
 
 PLATFORMS = [
     Platform.SENSOR,
@@ -126,18 +198,28 @@ async def handle_webhook(
     request: web.Request,
 ) -> web.Response:
     """Recebe o snapshot do KOReader, guarda, atualiza entidades e devolve comandos."""
+    # content_length is missing on chunked posts, so the body is measured too.
+    if (request.content_length or 0) > MAX_PAYLOAD_BYTES:
+        return web.Response(status=HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+    body = await request.read()
+    if len(body) > MAX_PAYLOAD_BYTES:
+        return web.Response(status=HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+
     try:
-        payload = await request.json()
-    except ValueError:
+        payload = json.loads(body)
+    except (ValueError, RecursionError):
         return web.Response(status=HTTPStatus.BAD_REQUEST)
 
+    # Refused before anything is touched: the queue keeps its commands and the
+    # saved check-in stays as it was. The reason goes back to the plugin's log.
     try:
+        payload = PAYLOAD_SCHEMA(payload)
         snapshot = parse_payload(payload)
-    except ValueError:
-        return web.Response(status=HTTPStatus.UNPROCESSABLE_ENTITY)
+    except (vol.Invalid, ValueError) as err:
+        _LOGGER.warning("Refused a check-in for %s: %s", entry.title, err)
+        return web.Response(status=HTTPStatus.UNPROCESSABLE_ENTITY, text=str(err))
 
     runtime = entry.runtime_data
-    pending = runtime.queue.drain()
     previous = runtime.snapshot
     runtime.snapshot = snapshot
     runtime.payload = payload
@@ -147,7 +229,8 @@ async def handle_webhook(
     _async_update_device(hass, entry, snapshot)
     _fire_transition_events(hass, entry, previous, snapshot)
     async_dispatcher_send(hass, signal_update(entry.entry_id))
-    return web.json_response({"commands": pending})
+    # Drained last, so nothing above can lose the commands.
+    return web.json_response({"commands": runtime.queue.drain()})
 
 
 @callback
@@ -231,10 +314,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> 
     stored = await runtime.store.async_load()
     if stored and stored.get("payload") is not None:
         try:
-            runtime.snapshot = parse_payload(stored["payload"])
-            runtime.payload = stored["payload"]
+            # Checked like a new check-in: a file from before the check existed
+            # may hold values that would stop entities from loading.
+            runtime.payload = PAYLOAD_SCHEMA(stored["payload"])
+            runtime.snapshot = parse_payload(runtime.payload)
             runtime.last_update = dt_util.parse_datetime(stored.get("last_update") or "")
-        except (TypeError, ValueError):
+        except (vol.Invalid, TypeError, ValueError):
             _LOGGER.warning("Ignoring the saved KOReader check-in: it no longer parses")
             runtime.snapshot = runtime.payload = runtime.last_update = None
     entry.runtime_data = runtime
