@@ -278,15 +278,23 @@ def _fire_transition_events(
     elif not previous and current.reading:
         fired.append(EVENT_SESSION_STARTED)
 
-    prev_progress = previous.progress_percent if previous else None
-    if current.progress_percent is not None and current.progress_percent >= 100 and (
-        prev_progress is None or prev_progress < 100
-    ):
-        fired.append(EVENT_BOOK_FINISHED)
+    # Progress and annotation counts belong to a book: comparing them with the
+    # check-in before only means something when both are about the same book and
+    # the earlier one had a value. (No title on either side counts as the same.)
+    if previous is not None and previous.book_title == current.book_title:
+        if (
+            current.progress_percent is not None
+            and previous.progress_percent is not None
+            and previous.progress_percent < 100 <= current.progress_percent
+        ):
+            fired.append(EVENT_BOOK_FINISHED)
 
-    prev_count = (previous.annotations_count if previous else None) or 0
-    if current.annotations_count is not None and current.annotations_count > prev_count:
-        fired.append(EVENT_HIGHLIGHT_ADDED)
+        if (
+            current.annotations_count is not None
+            and previous.annotations_count is not None
+            and current.annotations_count > previous.annotations_count
+        ):
+            fired.append(EVENT_HIGHLIGHT_ADDED)
 
     if not fired:
         return
