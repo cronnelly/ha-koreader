@@ -176,7 +176,7 @@ class KOReaderFinishDate(KOReaderEntity, SensorEntity):
 class KOReaderPluginUpdates(KOReaderEntity, SensorEntity):
     """How many of the reader's plugins have an update waiting.
 
-    Our fork of the plugin asks the reader's AppStore plugin about once a week and
+    Our fork of the plugin asks the reader's AppStore plugin every few days and
     sends the last answer with every check-in. Unknown for a reader without AppStore
     or with upstream's plugin.
     """
