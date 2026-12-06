@@ -8,6 +8,12 @@ from datetime import datetime, timedelta
 from homeassistant.util import dt as dt_util
 from pykoreader import commands as kcmd
 
+# A command this fork adds to pykoreader's: the reader's plugin runs its online
+# plugin-update check. A plugin that doesn't know the type skips it.
+CHECK_PLUGIN_UPDATES = "check_plugin_updates"
+# Queued once, however often they are asked for.
+COALESCE_TYPES = kcmd.COALESCE_TYPES | {CHECK_PLUGIN_UPDATES}
+
 # One-shot commands act on what the reader shows at the moment they are pressed.
 # A reader that checks in later than this doesn't get them: Suspend pressed at night
 # must not put the reader back to sleep in the morning, and a page number from
@@ -43,7 +49,7 @@ class CommandQueue:
         command_type = command.get("type")
         if command_type is None:
             raise ValueError("command must have a 'type' key")
-        if command_type in kcmd.COALESCE_TYPES:
+        if command_type in COALESCE_TYPES:
             self._items = [
                 item for item in self._items if item[1].get("type") != command_type
             ]

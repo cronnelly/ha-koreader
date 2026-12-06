@@ -11,6 +11,7 @@ from pykoreader import commands as kcmd
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.koreader.const import DOMAIN
+from custom_components.koreader.queue import CHECK_PLUGIN_UPDATES
 
 WEBHOOK_ID = "koreader_test_id"
 URL = f"/api/webhook/{WEBHOOK_ID}"
@@ -32,6 +33,7 @@ KEPT = [
     kcmd.show_message("bedtime"),
     kcmd.refresh(),
     kcmd.sync_now(),
+    {"type": CHECK_PLUGIN_UPDATES},
 ]
 
 
@@ -52,10 +54,10 @@ async def _checkin(hass, client) -> list[dict]:
 
 
 def test_every_command_type_is_classified() -> None:
-    """A new pykoreader command must be put in one list or the other on purpose."""
+    """A new command, pykoreader's or this fork's, must be put in one list on purpose."""
     builders = {name for name in dir(kcmd) if name.isupper() and isinstance(getattr(kcmd, name), str)}
     all_types = {getattr(kcmd, name) for name in builders}
-    assert all_types == {c["type"] for c in ONE_SHOT + KEPT}
+    assert all_types | {CHECK_PLUGIN_UPDATES} == {c["type"] for c in ONE_SHOT + KEPT}
 
 
 @pytest.mark.parametrize("command", ONE_SHOT, ids=lambda c: c["type"])

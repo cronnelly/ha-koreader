@@ -13,6 +13,7 @@
 > - **Queued commands survive a Home Assistant restart** (they used to be lost).
 > - **One-shot commands expire**: page and chapter turns, page jumps, bookmark, suspend and restart are dropped if the reader doesn't check in within 15 minutes. Settings and messages still wait for the next check-in, however late.
 > - **The frontlight slider ends at the reader's own top level** (24 or 25 on a Kindle, 100 on a Kobo) when the plugin sends it; that needs [our fork of the plugin](https://github.com/cronnelly/hatelemetry.koplugin).
+> - **Check plugin updates button**: has the reader run that check online at its next check-in, without waiting for its own schedule. Needs our fork of the plugin, v0.5.3 or later; other plugins skip the command.
 > - **Plugin updates sensor**: how many of the reader's plugins have an update waiting, with their names, as the reader's [AppStore plugin](https://github.com/omer-faruq/appstore.koplugin) sees it. Needs [our fork of the plugin](https://github.com/cronnelly/hatelemetry.koplugin) and AppStore on the reader; unknown otherwise.
 > - **Status turns off exactly 15 minutes after the last check-in**, not up to 15 minutes later.
 > - **No deprecated device registry calls** (the ones Home Assistant removes in 2027).
@@ -124,6 +125,7 @@ Restart KOReader to load the plugin. Use **Tools → HA Telemetry → Test conne
 | `button.koreader_refresh_screen` | Refresh the e-ink screen |
 | `button.koreader_suspend` | Put the device to sleep |
 | `button.koreader_restart` | Restart KOReader |
+| `button.koreader_check_plugin_updates` | Check plugin updates online at the reader's next check-in; the result arrives in `sensor.koreader_plugin_updates`. Waits for a sleeping reader; pressed twice, it is queued once |
 | `button.koreader_force_sync` | Force a sync / check-in |
 | `notify.koreader_notify` | Notify target — push text to the device screen via `notify.send_message` |
 

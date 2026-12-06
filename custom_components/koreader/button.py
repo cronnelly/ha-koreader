@@ -8,6 +8,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from pykoreader import commands as kcmd
 
 from .entity import KOReaderEntity
+from .queue import CHECK_PLUGIN_UPDATES
 
 
 async def async_setup_entry(
@@ -24,6 +25,7 @@ async def async_setup_entry(
             KOReaderToggleBookmarkButton(entry),
             KOReaderSuspendButton(entry),
             KOReaderRestartButton(entry),
+            KOReaderCheckPluginUpdatesButton(entry),
         ]
     )
 
@@ -142,3 +144,21 @@ class KOReaderRestartButton(KOReaderButton):
 
     async def async_press(self) -> None:
         self._entry.runtime_data.queue.add(kcmd.restart())
+
+
+class KOReaderCheckPluginUpdatesButton(KOReaderButton):
+    """Has the reader's plugin check plugin updates online at its next check-in.
+
+    The result comes back in the Plugin updates sensor. Does nothing on a reader
+    without the AppStore plugin or with a plugin that doesn't know the command.
+    """
+
+    _attr_name = "Check plugin updates"
+    _attr_icon = "mdi:puzzle-check-outline"
+
+    def __init__(self, entry) -> None:
+        super().__init__(entry)
+        self._attr_unique_id = f"{entry.entry_id}_check_plugin_updates"
+
+    async def async_press(self) -> None:
+        self._entry.runtime_data.queue.add({"type": CHECK_PLUGIN_UPDATES})

@@ -108,3 +108,15 @@ async def test_restart_enqueues_command(hass: HomeAssistant):
         "button", "press", {"entity_id": "button.koreader_restart"}, blocking=True
     )
     assert entry.runtime_data.queue.pending == [{"type": "restart"}]
+
+
+async def test_check_plugin_updates_enqueues_command_once(hass: HomeAssistant):
+    entry = await _setup(hass)
+    for _ in range(2):
+        await hass.services.async_call(
+            "button",
+            "press",
+            {"entity_id": "button.koreader_check_plugin_updates"},
+            blocking=True,
+        )
+    assert entry.runtime_data.queue.pending == [{"type": "check_plugin_updates"}]
