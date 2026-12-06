@@ -3,8 +3,17 @@
     "step": {
       "user": {
         "title": "Set up KOReader",
-        "description": "Do you want to start the KOReader setup?"
+        "description": "Do you want to start the KOReader setup?",
+        "data": {
+          "name": "Name"
+        },
+        "data_description": {
+          "name": "Shown on the device and used at the start of its entity IDs. Give each reader its own, for example \"KOReader Ana\"."
+        }
       }
+    },
+    "error": {
+      "name_exists": "Another reader already uses this name."
     },
     "abort": {
       "single_instance_allowed": "Already configured.",

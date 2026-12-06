@@ -353,7 +353,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> 
     webhook.async_register(
         hass,
         DOMAIN,
-        "KOReader",
+        entry.title,
         entry.data[CONF_WEBHOOK_ID],
         partial(handle_webhook, entry),
     )
