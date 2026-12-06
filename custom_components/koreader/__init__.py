@@ -158,7 +158,7 @@ def _async_update_device(
     if not (snapshot.device_model or snapshot.koreader_version):
         return
     registry = dr.async_get(hass)
-    device = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = registry.async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
     if device is None:
         return
     kwargs: dict[str, str] = {}
@@ -208,8 +208,8 @@ def _fire_transition_events(
     if not fired:
         return
 
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, entry.entry_id)}
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
     )
     device_id = device.id if device else None
     for event_type in fired:
@@ -288,10 +288,10 @@ def _async_register_services(hass: HomeAssistant) -> None:
         wanted: set[str] = set()
         for device_id in call.data[ATTR_DEVICE_ID]:
             device = registry.async_get(device_id)
-            ids = {e.entry_id for e in entries} & (device.config_entries if device else set())
-            if not ids:
+            loaded = {e.entry_id for e in entries}
+            if device is None or device.config_entry_id not in loaded:
                 raise ServiceValidationError(f"{device_id} is not a loaded KOReader device")
-            wanted |= ids
+            wanted.add(device.config_entry_id)
         return [entry for entry in entries if entry.entry_id in wanted]
 
     async def _show_message(call: ServiceCall) -> None:
