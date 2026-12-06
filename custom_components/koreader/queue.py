@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from homeassistant.util import dt as dt_util
@@ -35,6 +36,8 @@ class CommandQueue:
 
     def __init__(self) -> None:
         self._items: list[tuple[datetime, kcmd.Command]] = []
+        # Called after every add, so the one who owns the queue can save it.
+        self.on_add: Callable[[], None] | None = None
 
     def add(self, command: kcmd.Command) -> None:
         command_type = command.get("type")
@@ -46,6 +49,39 @@ class CommandQueue:
             ]
         self._items.append((dt_util.utcnow(), command))
         self._items = self._items[-kcmd.MAX_QUEUED_COMMANDS :]
+        if self.on_add is not None:
+            self.on_add()
+
+    def as_list(self) -> list[dict]:
+        """The queue in a form that can be saved as JSON."""
+        return [
+            {"queued_at": queued_at.isoformat(), "command": command}
+            for queued_at, command in self._items
+        ]
+
+    def restore(self, saved: object) -> None:
+        """Load what ``as_list`` saved, skipping anything that doesn't look like it."""
+        if not isinstance(saved, list):
+            return
+        now = dt_util.utcnow()
+        items = []
+        for item in saved:
+            if not isinstance(item, dict):
+                continue
+            command = item.get("command")
+            queued_at = item.get("queued_at")
+            queued_at = dt_util.parse_datetime(queued_at) if isinstance(queued_at, str) else None
+            if (
+                queued_at is None
+                or queued_at.tzinfo is None
+                or not isinstance(command, dict)
+                or not isinstance(command.get("type"), str)
+            ):
+                continue
+            # A time in the future (the clock was wrong when it was saved) would
+            # keep a one-shot command alive for too long.
+            items.append((min(queued_at, now), command))
+        self._items = items[-kcmd.MAX_QUEUED_COMMANDS :]
 
     def _fresh(self) -> list[tuple[datetime, kcmd.Command]]:
         oldest = dt_util.utcnow() - ONE_SHOT_MAX_AGE
