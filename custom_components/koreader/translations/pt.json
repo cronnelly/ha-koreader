@@ -3,8 +3,17 @@
     "step": {
       "user": {
         "title": "Configurar KOReader",
-        "description": "Você quer iniciar a configuração do KOReader?"
+        "description": "Você quer iniciar a configuração do KOReader?",
+        "data": {
+          "name": "Nome"
+        },
+        "data_description": {
+          "name": "Aparece no dispositivo e é usado no início dos IDs das suas entidades. Dê um nome diferente a cada leitor, por exemplo \"KOReader Ana\"."
+        }
       }
+    },
+    "error": {
+      "name_exists": "Outro leitor já usa este nome."
     },
     "abort": {
       "single_instance_allowed": "Já configurado.",

@@ -5,7 +5,7 @@
 # KOReader — Home Assistant Integration
 
 > **This is a fork** of [hudsonbrendon/ha-koreader](https://github.com/hudsonbrendon/ha-koreader). It adds, on top of upstream `main`:
-> - **More than one KOReader device** (upstream [PR #4](https://github.com/hudsonbrendon/ha-koreader/pull/4)).
+> - **More than one KOReader device** (upstream [PR #4](https://github.com/hudsonbrendon/ha-koreader/pull/4)), **each with its own name**, asked for at setup.
 > - **The last check-in survives a Home Assistant restart**: sensors keep their values and the device keeps its model instead of going unavailable until the next check-in.
 > - **`show_message`, `go_to_page` and `go_to_percentage` take an optional `device_id`**, so a command can go to one reader instead of all of them.
 > - **Queued commands survive a Home Assistant restart** (they used to be lost).
@@ -53,7 +53,12 @@ to Home Assistant. There are two modes:
 2. Add `https://github.com/hudsonbrendon/ha-koreader` as type **Integration**
 3. Install **KOReader** and restart Home Assistant
 4. Settings → Devices & Services → **Add integration** → **KOReader**
-5. Confirm — Home Assistant shows the **webhook URL**. Copy the id at the end of it.
+5. Give the reader a name (for example `KOReader Ana`) and confirm — Home Assistant shows
+   the **webhook URL**. Copy the id at the end of it.
+
+Repeat steps 4 and 5 for every reader. The name becomes the device's name and the start
+of its entity IDs (`sensor.koreader_ana_battery`); the tables below show the IDs of a
+reader left at the default name, `KOReader`. Two readers can't share a name.
 
 ## Plugin setup
 

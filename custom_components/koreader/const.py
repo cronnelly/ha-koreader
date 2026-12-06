@@ -6,6 +6,9 @@ from datetime import timedelta
 
 DOMAIN = "koreader"
 
+# The device name of a reader set up without one (every reader, up to 0.7.1).
+DEFAULT_NAME = "KOReader"
+
 # Sem um check-in dentro desta janela, o dispositivo é considerado offline.
 # E-ink dorme com a WiFi desligada, então a janela é generosa.
 CONNECTIVITY_TIMEOUT = timedelta(minutes=15)
