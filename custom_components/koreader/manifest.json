@@ -16,5 +16,5 @@
   "requirements": [
     "pykoreader==0.2.0"
   ],
-  "version": "0.8.0"
+  "version": "0.8.1"
 }
