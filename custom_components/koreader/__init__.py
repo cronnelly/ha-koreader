@@ -66,6 +66,8 @@ MAX_PAYLOAD_BYTES = 64 * 1024
 MAX_TEXT_LENGTH = 255
 # Keeps minutes and page counts inside what datetime arithmetic can take.
 MAX_NUMBER = 10**9
+# Plugins with an update waiting that a check-in may list; the plugin sends 20 at most.
+MAX_LISTED_PLUGINS = 50
 
 
 def _number(value: object) -> int | float:
@@ -84,6 +86,26 @@ def _text(value: object) -> str:
     if not isinstance(value, str):
         raise vol.Invalid("expected text")
     return value[:MAX_TEXT_LENGTH]
+
+
+# One plugin with an update waiting. Keys this doesn't know are dropped.
+PLUGIN_SCHEMA = vol.Schema(
+    {
+        vol.Required("name"): _text,
+        vol.Optional("installed"): vol.Any(None, _text),
+        vol.Optional("available"): vol.Any(None, _text),
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+
+def _plugin_list(value: object) -> list[dict]:
+    # Lua has one table type: an empty list arrives as {}.
+    if value == {}:
+        return []
+    if not isinstance(value, list) or len(value) > MAX_LISTED_PLUGINS:
+        raise vol.Invalid("expected a short list of plugins")
+    return [PLUGIN_SCHEMA(item) for item in value]
 
 
 BOOL_FIELDS = ("reading", "is_charging", "wifi_connected", "frontlight_on")
@@ -129,6 +151,13 @@ PAYLOAD_SCHEMA = vol.Schema(
         # Not a pykoreader field: our fork of the plugin sends the top of the
         # reader's frontlight scale, for the slider (number.py).
         vol.Optional("frontlight_max"): vol.Any(None, _number),
+        # Not pykoreader fields either: what our fork of the plugin learned from the
+        # reader's AppStore plugin about pending plugin updates (sensor.py).
+        vol.Optional("plugin_updates"): vol.Any(None, _number),
+        vol.Optional("plugin_updates_checked"): vol.Any(None, _number),
+        vol.Optional("plugin_updates_failed"): vol.Any(None, _number),
+        vol.Optional("plugin_updates_at"): vol.Any(None, _text),
+        vol.Optional("plugin_update_list"): vol.Any(None, _plugin_list),
     },
     extra=vol.ALLOW_EXTRA,
 )

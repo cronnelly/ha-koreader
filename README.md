@@ -13,6 +13,7 @@
 > - **Queued commands survive a Home Assistant restart** (they used to be lost).
 > - **One-shot commands expire**: page and chapter turns, page jumps, bookmark, suspend and restart are dropped if the reader doesn't check in within 15 minutes. Settings and messages still wait for the next check-in, however late.
 > - **The frontlight slider ends at the reader's own top level** (24 or 25 on a Kindle, 100 on a Kobo) when the plugin sends it; that needs [our fork of the plugin](https://github.com/cronnelly/hatelemetry.koplugin).
+> - **Plugin updates sensor**: how many of the reader's plugins have an update waiting, with their names, as the reader's [AppStore plugin](https://github.com/omer-faruq/appstore.koplugin) sees it. Needs [our fork of the plugin](https://github.com/cronnelly/hatelemetry.koplugin) and AppStore on the reader; unknown otherwise.
 > - **Status turns off exactly 15 minutes after the last check-in**, not up to 15 minutes later.
 > - **No deprecated device registry calls** (the ones Home Assistant removes in 2027).
 >
@@ -96,6 +97,7 @@ Restart KOReader to load the plugin. Use **Tools → HA Telemetry → Test conne
 | `sensor.koreader_notes` | Notes only |
 | `sensor.koreader_last_check_in` | Timestamp of the last telemetry check-in (HA clock) |
 | `sensor.koreader_estimated_finish_date` | Projected finish date/time at the current pace |
+| `sensor.koreader_plugin_updates` | Installed plugins with an update waiting, checked about once a week by the reader (diagnostic). Attributes: `plugins` (each with `name`, and `installed` / `available` version where known), `checked` (plugins asked about), `failed` (lookups GitHub did not answer: the count may then be too low), `checked_at`. Unknown without the AppStore plugin on the reader or with upstream's plugin. |
 
 ## Binary sensors
 

@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, UnitOfTime
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -114,6 +114,7 @@ async def async_setup_entry(
     entities: list[SensorEntity] = [KOReaderSensor(entry, desc) for desc in SENSORS]
     entities.append(KOReaderLastCheckin(entry))
     entities.append(KOReaderFinishDate(entry))
+    entities.append(KOReaderPluginUpdates(entry))
     async_add_entities(entities)
 
 
@@ -170,3 +171,43 @@ class KOReaderFinishDate(KOReaderEntity, SensorEntity):
         # From the check-in time, so a value restored after a restart doesn't drift.
         since = self._entry.runtime_data.last_update or dt_util.utcnow()
         return since + timedelta(minutes=snapshot.time_to_finish_book_min)
+
+
+class KOReaderPluginUpdates(KOReaderEntity, SensorEntity):
+    """How many of the reader's plugins have an update waiting.
+
+    Our fork of the plugin asks the reader's AppStore plugin about once a week and
+    sends the last answer with every check-in. Unknown for a reader without AppStore
+    or with upstream's plugin.
+    """
+
+    _attr_name = "Plugin updates"
+    _attr_icon = "mdi:puzzle-plus-outline"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, entry) -> None:
+        super().__init__(entry)
+        self._attr_unique_id = f"{entry.entry_id}_plugin_updates"
+
+    @property
+    def native_value(self) -> int | None:
+        snapshot = self._snapshot
+        count = None if snapshot is None else snapshot.extra.get("plugin_updates")
+        return None if count is None else int(count)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        snapshot = self._snapshot
+        if snapshot is None or snapshot.extra.get("plugin_updates") is None:
+            return None
+        extra = snapshot.extra
+        return {
+            # Each: name, and installed / available version where AppStore has them.
+            "plugins": extra.get("plugin_update_list") or [],
+            # Plugins looked up, and lookups GitHub didn't answer: with any failed,
+            # the count may be too low, and the reader checks again a day later.
+            "checked": extra.get("plugin_updates_checked"),
+            "failed": extra.get("plugin_updates_failed"),
+            "checked_at": extra.get("plugin_updates_at"),
+        }
