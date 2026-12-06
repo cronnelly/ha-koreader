@@ -29,7 +29,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
-from pykoreader import CommandQueue, Snapshot, parse_payload
+from pykoreader import Snapshot, parse_payload
 from pykoreader import commands as kcmd
 
 from .const import (
@@ -51,6 +51,7 @@ from .const import (
     SERVICE_SHOW_MESSAGE,
     signal_update,
 )
+from .queue import CommandQueue
 
 _LOGGER = logging.getLogger(__name__)
 

@@ -8,6 +8,7 @@
 > - **More than one KOReader device** (upstream [PR #4](https://github.com/hudsonbrendon/ha-koreader/pull/4)).
 > - **The last check-in survives a Home Assistant restart**: sensors keep their values and the device keeps its model instead of going unavailable until the next check-in.
 > - **`show_message`, `go_to_page` and `go_to_percentage` take an optional `device_id`**, so a command can go to one reader instead of all of them.
+> - **One-shot commands expire**: page and chapter turns, page jumps, bookmark, suspend and restart are dropped if the reader doesn't check in within 15 minutes. Settings and messages still wait for the next check-in, however late.
 >
 > Install it in HACS as a custom repository: `https://github.com/cronnelly/ha-koreader`, category *Integration*.
 
@@ -121,6 +122,11 @@ Restart KOReader to load the plugin. Use **Tools → HA Telemetry → Test conne
 | `button.koreader_restart` | Restart KOReader |
 | `button.koreader_force_sync` | Force a sync / check-in |
 | `notify.koreader_notify` | Notify target — push text to the device screen via `notify.send_message` |
+
+Commands wait in Home Assistant until the reader's next check-in. The page, chapter,
+bookmark, suspend and restart buttons, `go_to_page` and `go_to_percentage` only apply
+if that check-in comes within 15 minutes; later, they are dropped. Frontlight, warmth,
+Wi-Fi, dark mode, messages, refresh and sync wait as long as it takes.
 
 ## Services
 
