@@ -174,12 +174,13 @@ class RealtimeLink:
             headers={**_NO_STORE, "X-Accel-Buffering": "no"}
         )
         response.content_type = "text/event-stream"
-        await response.prepare(request)
 
+        # Taken before the first await, so a switch-off or a stop meanwhile ends it.
         mine = self._take(TRANSPORT_SSE)
         self.counts["streams"] += 1
         loop = asyncio.get_running_loop()
         try:
+            await response.prepare(request)
             await response.write(b": ok\n\n")
             # A new stream: whatever rang before may never have arrived.
             self._rung = False
