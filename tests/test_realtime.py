@@ -137,6 +137,27 @@ async def test_the_switch_is_off_by_default_and_remembers_on(
     assert await resp.json() == {"commands": []}
 
 
+async def test_the_webhook_answers_only_once_the_switch_is_remembered(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """During a start a reader must not be told "switched off" by mistake."""
+    mock_restore_cache(hass, [State(SWITCH, "on")])
+    assert await async_setup_component(hass, "webhook", {})
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_WEBHOOK_ID: WEBHOOK_ID})
+    entry.add_to_hass(hass)
+    enabled_at_register = []
+    register = webhook.async_register
+
+    def spy(*args, **kwargs):
+        enabled_at_register.append(entry.runtime_data.link.enabled)
+        return register(*args, **kwargs)
+
+    monkeypatch.setattr(webhook, "async_register", spy)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+
+    assert enabled_at_register == [True]
+
+
 async def test_stream_rings_once_for_the_commands_that_wait(
     hass: HomeAssistant, reader
 ) -> None:

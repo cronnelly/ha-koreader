@@ -407,15 +407,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> 
             runtime.snapshot = runtime.payload = runtime.last_update = None
     entry.runtime_data = runtime
 
-    webhook.async_register(
-        hass,
-        DOMAIN,
-        entry.title,
-        entry.data[CONF_WEBHOOK_ID],
-        partial(handle_webhook, entry),
-        allowed_methods=(hdrs.METH_POST, hdrs.METH_PUT, hdrs.METH_GET),
-    )
-
     @callback
     def _stopping(_event: object) -> None:
         # A restart doesn't unload entries, and a held connection would make it wait.
@@ -426,6 +417,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> 
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    # After the platforms: the realtime switch has its remembered state by now, so a
+    # reader that asks for its connection during a start isn't told "switched off".
+    webhook.async_register(
+        hass,
+        DOMAIN,
+        entry.title,
+        entry.data[CONF_WEBHOOK_ID],
+        partial(handle_webhook, entry),
+        allowed_methods=(hdrs.METH_POST, hdrs.METH_PUT, hdrs.METH_GET),
+    )
 
     _async_register_services(hass)
     return True
