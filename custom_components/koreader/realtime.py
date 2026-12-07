@@ -16,6 +16,7 @@ Both are refused with 403 unless the reader's *Realtime link* switch is on.
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Callable
 from http import HTTPStatus
 
@@ -47,6 +48,10 @@ LONG_POLL_GRACE = 15
 BYE_OFF = "off"  # the switch was turned off: wait to be offered again
 BYE_STOP = "stop"  # Home Assistant is stopping or reloading: come back later
 BYE_REPLACED = "replaced"  # the same reader opened a newer connection
+BYE_GONE = "gone"  # the reader says it holds nothing: come back if that was wrong
+# A reader's "I hold nothing" is older than its check-in: a connection younger than
+# this (seconds) may have been opened after the reader wrote it.
+REPORT_GRACE = 10
 
 _RING = "ring"
 _NO_STORE = {"Cache-Control": "no-store"}
@@ -79,6 +84,9 @@ class RealtimeLink:
         # The connection being served; it gets a ring or the reason to end.
         self._current: asyncio.Queue[str] | None = None
         self._grace: CALLBACK_TYPE | None = None
+        self._taken_at = 0.0
+        # What the reader last said it holds; None from a plugin that doesn't say.
+        self.reader_says: str | None = None
         self.counts = {"streams": 0, "polls": 0, "rings": 0}
 
     @property
@@ -130,6 +138,22 @@ class RealtimeLink:
         self._cancel_grace()
         self._set_transport(TRANSPORT_OFF)
 
+    def reported(self, transport: str | None) -> None:
+        """Take what a check-in says the reader holds.
+
+        Through a proxy, Home Assistant is not told when a reader leaves: the
+        connection looks held until a write fails, minutes later. A reader that
+        says "off" ends that here. Streams only: a long poll ends by itself, and
+        the reader only says "long_poll" once its first poll was answered.
+        """
+        self.reader_says = transport
+        if transport != TRANSPORT_OFF or self._current is None:
+            return
+        if self.transport != TRANSPORT_SSE:
+            return
+        if time.monotonic() - self._taken_at >= REPORT_GRACE:
+            self.close(BYE_GONE)
+
     def _cancel_grace(self) -> None:
         if self._grace is not None:
             self._grace()
@@ -146,6 +170,7 @@ class RealtimeLink:
             self._current.put_nowait(BYE_REPLACED)
         self._cancel_grace()
         self._current = asyncio.Queue()
+        self._taken_at = time.monotonic()
         self._set_transport(transport)
         return self._current
 

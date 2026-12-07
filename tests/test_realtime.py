@@ -289,6 +289,54 @@ async def test_a_reader_that_goes_away_is_noticed(hass: HomeAssistant, reader) -
     back.close()
 
 
+async def test_a_reader_that_says_it_holds_nothing_ends_a_stale_stream(
+    hass: HomeAssistant, reader, monkeypatch
+) -> None:
+    """Through a proxy nobody tells Home Assistant that the reader left."""
+    entry, client = reader
+    link = entry.runtime_data.link
+    resp = await client.get(URL, headers=SSE)
+    assert await _event(resp) == OK
+
+    # Too fresh: the reader may have written "off" before this stream opened.
+    await _checkin(client, {"battery_level": 50, "realtime": "off"})
+    assert link.transport == "sse"
+    # A plugin that doesn't say, and one that agrees, change nothing.
+    await _checkin(client)
+    await _checkin(client, {"battery_level": 50, "realtime": "sse"})
+    assert link.transport == "sse" and link.reader_says == "sse"
+    assert await _silent(resp)
+
+    monkeypatch.setattr(realtime, "REPORT_GRACE", 0)
+    await _checkin(client, {"battery_level": 50, "realtime": "off"})
+    assert hass.states.get(SENSOR).state == "off"
+    assert await _event(resp) == b"event: bye\ndata: gone\n\n"
+    assert await _until(lambda: link._current is None)
+    # Said for the moment only: not part of the check-in that is kept and saved.
+    assert "realtime" not in entry.runtime_data.payload
+
+
+async def test_a_reader_that_says_off_does_not_end_its_own_long_poll(
+    reader, monkeypatch
+) -> None:
+    """Its first poll is held before the reader can know that polls work."""
+    entry, client = reader
+    link = entry.runtime_data.link
+    monkeypatch.setattr(realtime, "REPORT_GRACE", 0)
+    poll = asyncio.create_task(client.post(URL, params={"wait": "1"}))
+    assert await _until(lambda: link.transport == "long_poll")
+    await _checkin(client, {"battery_level": 50, "realtime": "off"})
+    assert link.transport == "long_poll"
+    assert await (await poll).json() == {"ring": False}
+
+
+async def test_a_reader_must_name_a_transport_that_exists(reader) -> None:
+    _entry, client = reader
+    resp = await client.post(URL, json={"battery_level": 50, "realtime": "carrier pigeon"})
+    assert resp.status == 422
+    assert "realtime" in await resp.text()
+
+
 async def test_long_poll_answers_on_a_ring_or_after_the_wait(
     hass: HomeAssistant, reader
 ) -> None:
@@ -378,5 +426,6 @@ async def test_diagnostics_show_the_link(hass: HomeAssistant, reader) -> None:
     entry, _client = reader
     data = await async_get_config_entry_diagnostics(hass, entry)
     assert data["realtime"] == {
-        "enabled": True, "transport": "off", "streams": 0, "polls": 0, "rings": 0,
+        "enabled": True, "transport": "off", "reader_says": None,
+        "streams": 0, "polls": 0, "rings": 0,
     }

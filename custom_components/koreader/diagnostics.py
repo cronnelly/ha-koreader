@@ -27,6 +27,7 @@ async def async_get_config_entry_diagnostics(
         else {
             "enabled": runtime.link.enabled,
             "transport": runtime.link.transport,
+            "reader_says": runtime.link.reader_says,
             **runtime.link.counts,
         },
     }

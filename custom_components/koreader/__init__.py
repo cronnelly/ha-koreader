@@ -52,7 +52,7 @@ from .const import (
     signal_update,
 )
 from .queue import CommandQueue
-from .realtime import RealtimeLink
+from .realtime import TRANSPORTS, RealtimeLink
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -159,6 +159,8 @@ PAYLOAD_SCHEMA = vol.Schema(
         vol.Optional("plugin_updates_failed"): vol.Any(None, _number),
         vol.Optional("plugin_updates_at"): vol.Any(None, _text),
         vol.Optional("plugin_update_list"): vol.Any(None, _plugin_list),
+        # What the reader holds for the realtime link right now (realtime.py).
+        vol.Optional("realtime"): vol.Any(None, vol.In(TRANSPORTS)),
     },
     extra=vol.ALLOW_EXTRA,
 )
@@ -262,6 +264,8 @@ async def handle_webhook(
     # saved check-in stays as it was. The reason goes back to the plugin's log.
     try:
         payload = PAYLOAD_SCHEMA(payload)
+        # True for a moment only: not state, and not saved with the check-in.
+        reader_holds = payload.pop("realtime", None)
         snapshot = parse_payload(payload)
     except (vol.Invalid, ValueError) as err:
         _LOGGER.warning("Refused a check-in for %s: %s", entry.title, err)
@@ -284,6 +288,7 @@ async def handle_webhook(
         runtime.store.async_delay_save(runtime.stored_data)
     reply: dict[str, object] = {"commands": commands}
     if link is not None:
+        link.reported(reader_holds)
         link.checked_in()
         if link.offer is not None:
             reply["realtime"] = link.offer
