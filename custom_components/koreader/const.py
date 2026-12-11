@@ -19,6 +19,11 @@ def signal_update(entry_id: str) -> str:
     return f"{DOMAIN}_update_{entry_id}"
 
 
+def signal_realtime(entry_id: str) -> str:
+    """Sent when a reader's held connection starts, changes or ends."""
+    return f"{DOMAIN}_realtime_{entry_id}"
+
+
 # Serviços
 SERVICE_SHOW_MESSAGE = "show_message"
 ATTR_MESSAGE = "message"

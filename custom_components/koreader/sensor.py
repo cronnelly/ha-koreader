@@ -13,13 +13,16 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, UnitOfTime
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 from pykoreader import Snapshot
 
+from .const import signal_realtime
 from .entity import KOReaderEntity
+from .realtime import TRANSPORTS
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -115,6 +118,7 @@ async def async_setup_entry(
     entities.append(KOReaderLastCheckin(entry))
     entities.append(KOReaderFinishDate(entry))
     entities.append(KOReaderPluginUpdates(entry))
+    entities.append(KOReaderRealtimeTransport(entry))
     async_add_entities(entities)
 
 
@@ -210,3 +214,39 @@ class KOReaderPluginUpdates(KOReaderEntity, SensorEntity):
             "failed": extra.get("plugin_updates_failed"),
             "checked_at": extra.get("plugin_updates_at"),
         }
+
+
+class KOReaderRealtimeTransport(KOReaderEntity, SensorEntity):
+    """How the reader holds its connection right now, as Home Assistant sees it.
+
+    ``sse`` or ``long_poll`` while a connection is held, ``off`` otherwise: the
+    reader is then on its timed check-ins alone (asleep, switched off, or neither
+    way got through).
+    """
+
+    _attr_name = "Realtime transport"
+    _attr_icon = "mdi:lightning-bolt-outline"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = TRANSPORTS
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, entry) -> None:
+        super().__init__(entry)
+        self._attr_unique_id = f"{entry.entry_id}_realtime_transport"
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> str:
+        return self._entry.runtime_data.link.transport
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, signal_realtime(self._entry.entry_id), self._handle_update
+            )
+        )
+

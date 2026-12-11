@@ -15,6 +15,7 @@
 > - **The frontlight slider ends at the reader's own top level** (24 or 25 on a Kindle, 100 on a Kobo) when the plugin sends it; that needs [our fork of the plugin](https://github.com/cronnelly/hatelemetry.koplugin).
 > - **Check plugin updates button**: has the reader run that check online at its next check-in, without waiting for its own schedule. Needs our fork of the plugin, v0.5.3 or later; other plugins skip the command.
 > - **Plugin updates sensor**: how many of the reader's plugins have an update waiting, with their names, as the reader's [AppStore plugin](https://github.com/omer-faruq/appstore.koplugin) sees it. Needs [our fork of the plugin](https://github.com/cronnelly/hatelemetry.koplugin) and AppStore on the reader; unknown otherwise.
+> - **Realtime link (experimental, branch `realtime` only, not in a release):** a switch per reader, off by default. While it is on, the reader may hold one connection open to its webhook (server-sent events, or a long poll where those don't get through), and Home Assistant rings over it when a command is queued, so the command arrives in about a second and not at the next timed check-in. Timed check-ins go on as before. A diagnostic sensor, *Realtime transport*, shows `sse`, `long_poll` or `off`. A reader that says in a check-in that it holds nothing (`"realtime": "off"`) ends a stream Home Assistant still believes in: behind a proxy, Home Assistant isn't told when a reader leaves. While Home Assistant starts, the webhook answers only once the switch has its remembered state, so a reader that asks early is not told "switched off". It needs the matching branch of our fork of the plugin; without it nothing changes.
 > - **Status turns off exactly 15 minutes after the last check-in**, not up to 15 minutes later.
 > - **No deprecated device registry calls** (the ones Home Assistant removes in 2027).
 >
@@ -99,6 +100,7 @@ Restart KOReader to load the plugin. Use **Tools → HA Telemetry → Test conne
 | `sensor.koreader_last_check_in` | Timestamp of the last telemetry check-in (HA clock) |
 | `sensor.koreader_estimated_finish_date` | Projected finish date/time at the current pace |
 | `sensor.koreader_plugin_updates` | Installed plugins with an update waiting, checked every few days by the reader (3 by default, set in the plugin's menu). Attributes: `plugins` (each with `name`, and `installed` / `available` version where known), `checked` (plugins asked about), `failed` (lookups GitHub did not answer: the count may then be too low), `checked_at`. Unknown without the AppStore plugin on the reader or with upstream's plugin. |
+| `sensor.koreader_realtime_transport` | Experimental (branch `realtime`): how the reader holds its connection right now, `sse`, `long_poll` or `off` (diagnostic) |
 
 ## Binary sensors
 
@@ -117,6 +119,7 @@ Restart KOReader to load the plugin. Use **Tools → HA Telemetry → Test conne
 | `switch.koreader_frontlight` | Frontlight on / off |
 | `switch.koreader_wifi` | Wi-Fi on / off |
 | `switch.koreader_dark_mode` | Night mode on / off (assumed state) |
+| `switch.koreader_realtime_link` | Experimental (branch `realtime`): lets the reader hold a connection open so commands arrive at once; off by default |
 | `button.koreader_next_page` | Turn to the next page |
 | `button.koreader_previous_page` | Turn to the previous page |
 | `button.koreader_next_chapter` | Jump to the next chapter |
